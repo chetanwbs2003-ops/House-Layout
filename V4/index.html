@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plot Planner</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <strong id="brand">Plot Planner</strong>
+    <nav id="steps" aria-label="Steps">
+        <button data-step="lot">Lot</button>
+        <button data-step="house">House</button>
+        <button data-step="plans">Plans</button>
+    </nav>
+    <div id="headerRight">
+        <div class="segments small" id="unitPicker" role="group" aria-label="Units">
+            <button data-unit="ft">ft</button><button data-unit="m">m</button>
+        </div>
+        <a href="guide.html" target="_blank" rel="noopener">Guide</a>
+    </div>
+</header>
+
+<main>
+    <canvas id="canvas"></canvas>
+
+    <!-- First visit: how big is the lot? -->
+    <section id="welcome">
+        <h1>How big is your lot?</h1>
+        <form id="lotForm">
+            <label>Width <input id="lotWidth" type="number" min="1" step="any" value="60" required></label>
+            <span aria-hidden="true">×</span>
+            <label>Depth <input id="lotDepth" type="number" min="1" step="any" value="100" required></label>
+            <button class="primary">Create lot</button>
+        </form>
+        <p>
+            <button class="link" id="drawButton">Draw a different shape</button>
+            <select id="exampleSelect" class="link" aria-label="Open an example"><option value="">Open an example</option></select>
+        </p>
+    </section>
+
+    <!-- While drawing by hand -->
+    <div id="drawBar" hidden>
+        <span id="drawHint"></span>
+        <select id="snapSelect" aria-label="Line direction">
+            <option value="Free">Free angle</option>
+            <option value="Ortho">Straight lines</option>
+            <option value="Polar">15° steps</option>
+            <option value="Parallel">Parallel</option>
+            <option value="Perpendicular">Perpendicular</option>
+        </select>
+        <button id="undoButton">Undo</button>
+        <button id="cancelButton">Cancel</button>
+    </div>
+    <div id="dynamicInput" hidden><b id="dynamicLength"></b><span id="dynamicAngle"></span></div>
+
+    <!-- Step 1 -->
+    <aside id="lotPanel" class="panel" hidden>
+        <h2>Lot <small id="lotSize"></small></h2>
+        <div class="field"><label for="s-front_edge">Street side</label><select id="s-front_edge" data-set="front_edge"></select></div>
+        <div class="field"><label for="s-side_edge">Second street</label><select id="s-side_edge" data-set="side_edge"></select></div>
+        <h3>Space to keep free around the house</h3>
+        <div class="three">
+            <label>Front <input type="number" min="0" step="any" data-set="setback_front" data-length></label>
+            <label>Sides <input type="number" min="0" step="any" data-set="setback_side" data-length></label>
+            <label>Rear <input type="number" min="0" step="any" data-set="setback_rear" data-length></label>
+        </div>
+        <div class="actions">
+            <button class="primary" id="toHouse">Next</button>
+            <button id="newLotButton">New lot</button>
+        </div>
+    </aside>
+
+    <!-- Step 2 -->
+    <aside id="housePanel" class="panel" hidden>
+        <h2>House</h2>
+        <div class="field"><span>Floors</span><div class="stepper" data-count="floors"></div></div>
+        <div class="field"><span>Bedrooms</span><div class="stepper" data-count="beds"></div></div>
+        <div class="field"><span>Bathrooms</span><div class="stepper" data-count="baths"></div></div>
+        <div class="field">
+            <span>Garage</span>
+            <div class="segments" id="garagePicker" role="group" aria-label="Garage">
+                <button data-garage="">None</button><button data-garage="garage">1 car</button><button data-garage="garage2">2 cars</button>
+            </div>
+        </div>
+        <div class="field stacked">
+            <span>Living, dining and kitchen</span>
+            <div class="segments" id="planPicker" role="group" aria-label="Living, dining and kitchen">
+                <button data-plan="open">Open</button><button data-plan="kitchen_dining">Partly open</button><button data-plan="closed">Separate</button>
+            </div>
+        </div>
+        <div class="field stacked"><span>Also include</span><div id="chips"></div></div>
+        <div class="field stacked">
+            <label for="s-house_share">House size <small id="shareText"></small></label>
+            <input id="s-house_share" type="range" min="30" max="100" step="5" data-set="house_share">
+        </div>
+        <details>
+            <summary>Fine-tune</summary>
+            <h3>Every room</h3>
+            <div id="roomList"></div>
+            <div class="addRow"><select id="addType" aria-label="Room type"></select><button id="addButton">Add</button></div>
+            <h3>Construction</h3>
+            <div class="field"><label for="s-corridor">Corridor width</label><input id="s-corridor" type="number" step="any" data-set="corridor" data-length></div>
+            <div class="field"><label for="s-wall">Wall thickness</label><input id="s-wall" type="number" step="any" data-set="wall" data-length></div>
+            <label class="check"><input type="checkbox" data-set="stairs"> Staircase between floors</label>
+            <label class="check"><input type="checkbox" data-set="garage_side"> Garage at the rear, entered from the second street</label>
+            <h3>Smallest garden sizes, width and depth</h3>
+            <div class="field"><span>Front</span><div class="pair">
+                <input type="number" min="0" step="any" data-set="front_garden_width" data-length aria-label="Front garden width">
+                <input type="number" min="0" step="any" data-set="front_garden_depth" data-length aria-label="Front garden depth"></div></div>
+            <div class="field"><span>Back</span><div class="pair">
+                <input type="number" min="0" step="any" data-set="backyard_width" data-length aria-label="Backyard width">
+                <input type="number" min="0" step="any" data-set="backyard_depth" data-length aria-label="Backyard depth"></div></div>
+        </details>
+        <div class="actions"><button class="primary" id="createButton">Create plans</button></div>
+    </aside>
+
+    <!-- Step 3 -->
+    <aside id="plansPanel" class="panel" hidden>
+        <div id="planOptions"></div>
+        <div id="planInfo" aria-live="polite"></div>
+        <div class="actions" id="planActions">
+            <button id="moreButton">More ideas</button>
+            <button id="imageButton">Save image</button>
+            <button id="dataButton">Save data</button>
+        </div>
+    </aside>
+
+    <div id="floorPicker" class="segments" role="group" aria-label="Floor" hidden></div>
+    <div id="roomCard" hidden></div>
+    <button id="fitButton" title="Fit the lot to the screen" hidden>Fit</button>
+    <div id="toast" role="status" hidden></div>
+</main>
+
+<script src="draw.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
