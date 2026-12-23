@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plot CAD Tool</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header id="topBar">
+    <div id="titleArea">
+        <strong>Plot CAD Drawing Tool</strong><br>
+        <small>CAD-style site / plot drawing</small>
+    </div>
+    <div id="controls">
+        <div class="scaleBox">
+            <label for="scaleInput">1 unit =</label>
+            <input id="scaleInput" type="number" value="1" min="0.001" step="any">
+            <select id="unitSelect" aria-label="Unit">
+                <option value="ft">ft</option>
+                <option value="m">m</option>
+            </select>
+        </div>
+        <button id="orthoButton">F8 Ortho</button>
+        <button id="polarButton">F10 Polar</button>
+        <button id="parallelButton">Parallel</button>
+        <button id="perpendicularButton">Perpendicular</button>
+        <button id="dimensionButton">Dimensions: ON</button>
+        <button id="fitButton">Fit view</button>
+        <button id="undoButton">Undo</button>
+        <button id="clearButton">Clear</button>
+        <button id="plannerButton">House Planner</button>
+        <button id="finishButton">Finish Plot</button>
+    </div>
+</header>
+
+<main id="canvasContainer">
+    <canvas id="canvas"></canvas>
+
+    <section id="infoPanel">
+        <h3>Drawing Information</h3>
+        <div class="infoRow">Scale: <strong id="scaleDisplay"></strong></div>
+        <div class="infoRow">Snap: <strong>0.5 drawing unit</strong></div>
+        <div class="infoRow">Points: <strong id="pointCount">0</strong></div>
+        <div class="infoRow">Segments: <strong id="segmentCount">0</strong></div>
+        <div class="infoRow">Area: <strong id="areaValue"></strong></div>
+        <div class="infoRow">Perimeter: <strong id="perimeterValue"></strong></div>
+        <div class="infoRow">Cursor: <strong id="cursorInfo">—</strong></div>
+        <div class="infoRow">Current Line: <strong id="lineInfo">—</strong></div>
+        <div class="infoRow">Mode: <strong id="modeInfo">Free</strong></div>
+        <div id="status" role="status">Click anywhere to create P1.</div>
+    </section>
+
+    <section id="tutorial">
+        <h3>Quick Tutorial</h3>
+        <ol>
+            <li>Click anywhere to create <strong>P1</strong>.</li>
+            <li>Move the pointer. The live <strong>length + angle</strong> appear automatically.</li>
+            <li>Click for normal grid-snapped drawing.</li>
+            <li>Type a number and press <kbd>Enter</kbd> to lock the <strong>length</strong>.</li>
+            <li>Type an angle followed by <kbd>A</kbd> to lock the exact angle.</li>
+            <li>Press <kbd>Enter</kbd> again to create the line.</li>
+            <li><kbd>F8</kbd> = exact horizontal/vertical.</li>
+            <li><kbd>F10</kbd> = polar tracking.</li>
+            <li><kbd>P</kbd> / <kbd>Shift+P</kbd> = parallel / perpendicular to the last boundary.</li>
+            <li>Return to <strong>P1</strong> to close the plot.</li>
+            <li><kbd>D</kbd> toggles dimensions. The mouse wheel zooms.</li>
+        </ol>
+    </section>
+
+    <div id="dynamicInput">
+        <div>Length: <span id="dynamicLength" class="dynamicValue">—</span></div>
+        <div>Angle: <span id="dynamicAngle" class="dynamicValue">—</span></div>
+        <div id="dynamicMode">Free</div>
+    </div>
+
+    <div id="bottomHelp">
+        Type length → <strong>Enter</strong> | Type angle → <strong>A</strong> |
+        <strong>Esc</strong> clear constraints | <strong>D</strong> dimensions
+    </div>
+
+    <aside id="plannerPanel" hidden>
+        <h3>House Space Planner</h3>
+        <p class="sub">Divides the buildable area of the closed plot into rooms. All lengths here are in feet.</p>
+
+        <div class="planGrid">
+            <label for="presetSelect">Load a check</label>
+            <select id="presetSelect"><option value="">Choose…</option></select>
+        </div>
+
+        <h4>House</h4>
+        <div class="planGrid">
+            <label for="p-floors">Floors</label><input id="p-floors" type="number" min="1" max="4" value="1">
+            <label for="p-setback">Setback (all sides)</label><input id="p-setback" type="number" min="0" step="0.5" value="5">
+            <label for="p-corridor">Corridor width</label><input id="p-corridor" type="number" min="3" step="0.5" value="4">
+            <label for="p-wall">Wall thickness</label><input id="p-wall" type="number" min="0" max="2" step="0.1" value="0.5">
+        </div>
+
+        <h4>Rooms</h4>
+        <div class="planGrid">
+            <label for="p-master">Master bedrooms</label><input id="p-master" type="number" min="0" max="10" value="0">
+            <label for="p-bedroom">Bedrooms</label><input id="p-bedroom" type="number" min="0" max="10" value="3">
+            <label for="p-bath">Shared bathrooms</label><input id="p-bath" type="number" min="0" max="10" value="2">
+            <label for="p-private_bath">Private bathrooms</label><input id="p-private_bath" type="number" min="0" max="10" value="0">
+            <label for="p-living">Living rooms</label><input id="p-living" type="number" min="1" max="3" value="1">
+            <label for="p-dining">Dining areas</label><input id="p-dining" type="number" min="0" max="10" value="1">
+            <label for="p-kitchen">Kitchens</label><input id="p-kitchen" type="number" min="0" max="10" value="1">
+            <label for="p-open_kitchen">Kitchen open to dining</label><input id="p-open_kitchen" type="checkbox">
+            <label for="p-laundry">Laundry rooms</label><input id="p-laundry" type="number" min="0" max="10" value="1">
+            <label for="p-stairs">Staircase</label><input id="p-stairs" type="number" min="0" max="1" value="0">
+        </div>
+
+        <h4>Streets and garage</h4>
+        <div class="planGrid wide">
+            <label for="p-front_edge">Front street</label><select id="p-front_edge"></select>
+            <label for="p-side_edge">Side street</label><select id="p-side_edge"></select>
+            <label for="p-garage">1-car garage</label><input id="p-garage" type="number" min="0" max="1" value="0">
+            <label for="p-garage_side">Garage at rear, door on side street</label><input id="p-garage_side" type="checkbox">
+        </div>
+
+        <h4>Outdoor</h4>
+        <div class="planGrid">
+            <label for="p-front_garden_depth">Front garden depth</label><input id="p-front_garden_depth" type="number" min="0" value="0">
+            <label for="p-front_garden_width">Front garden width</label><input id="p-front_garden_width" type="number" min="0" value="0">
+            <label for="p-backyard_width">Backyard width</label><input id="p-backyard_width" type="number" min="0" value="0">
+            <label for="p-backyard_depth">Backyard depth</label><input id="p-backyard_depth" type="number" min="0" value="0">
+            <label for="p-courtyard">Courtyards</label><input id="p-courtyard" type="number" min="0" max="10" value="0">
+            <label for="p-parking">Open parking spaces</label><input id="p-parking" type="number" min="0" max="10" value="0">
+        </div>
+
+        <div class="planButtons">
+            <button id="generateButton" class="primaryPlan">Generate Layout</button>
+            <button id="regenerateButton">Regenerate</button>
+        </div>
+        <div class="planButtons">
+            <button id="clearLayoutButton">Clear Layout</button>
+            <button id="hidePlannerButton">Hide Planner</button>
+        </div>
+        <div id="floorButtons" class="planButtons"></div>
+        <div id="planSummary" aria-live="polite">Close a plot or load a check, then generate the floor plan.</div>
+        <button id="exportButton" hidden>Download coordinates (JSON)</button>
+    </aside>
+</main>
+
+<script src="script.js"></script>
+</body>
+</html>
